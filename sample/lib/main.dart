@@ -38,52 +38,6 @@ void main() {
 void _seedSampleData() {
   final now = DateTime.now();
 
-  AppTrace.addMockRule(
-    const MockRule(
-      id: 'dummyjson-product-1',
-      enabled: false,
-      method: 'GET',
-      pathPattern: '/products/1',
-      statusCode: 200,
-      delayMs: 120,
-      responseBody: '{"id":1,"title":"Mocked iPhone 99 Pro","price":0,"mocked":true,"note":"Served by AppTrace Mock Engine"}',
-    ),
-  );
-  AppTrace.addMockRule(
-    const MockRule(
-      id: 'm-3',
-      enabled: false,
-      method: 'GET',
-      pathPattern: '/v2/user/feature-flags',
-      statusCode: 200,
-      delayMs: 0,
-      responseBody: '{"newCheckout":true,"promoBanner":false}',
-    ),
-  );
-  AppTrace.addMockRule(
-    const MockRule(
-      id: 'm-2',
-      enabled: true,
-      method: 'GET',
-      pathPattern: '/v1/recommendations',
-      statusCode: 503,
-      delayMs: 250,
-      responseBody: '{"error":"SERVICE_UNAVAILABLE","retryAfter":30}',
-    ),
-  );
-  AppTrace.addMockRule(
-    const MockRule(
-      id: 'm-1',
-      enabled: true,
-      method: 'POST',
-      pathPattern: '/v2/checkout/confirm',
-      statusCode: 201,
-      delayMs: 120,
-      responseBody:
-          '{"orderId":"ord_mock_991","status":"CONFIRMED","mock":true}',
-    ),
-  );
-
   AppTrace.instance.store.add(
     NetworkLog(
       id: 'seed-3',

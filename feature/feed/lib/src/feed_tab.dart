@@ -343,9 +343,16 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
       double.infinity,
     );
 
-    return Padding(
-      padding: EdgeInsets.only(top: topBarHeight),
-      child: NestedScrollView(
+    return PopScope(
+      canPop: !_inSelectionMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _inSelectionMode) {
+          setState(() => _selectedKeys = {});
+        }
+      },
+      child: Padding(
+        padding: EdgeInsets.only(top: topBarHeight),
+        child: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           // Sticky pinned filter chips + optional HTTP method bar + search bar
           SliverPersistentHeader(
@@ -460,6 +467,7 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
             resolvedPadding,
           ),
         ),
+      ),
       ),
     );
   }
