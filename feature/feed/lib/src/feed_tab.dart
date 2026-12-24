@@ -33,6 +33,7 @@ class AppTraceFeedTab extends StatefulWidget {
   final List<NetworkLog> logs;
   final List<TraceEvent> events;
   final VoidCallback onOpenSettings;
+  final void Function(Set<String> logIds, Set<String> eventIds)? onDeleteItems;
   final EdgeInsetsGeometry? padding;
 
   const AppTraceFeedTab({
@@ -42,6 +43,7 @@ class AppTraceFeedTab extends StatefulWidget {
     required this.logs,
     required this.events,
     required this.onOpenSettings,
+    this.onDeleteItems,
     this.padding,
   });
 
@@ -89,6 +91,44 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
   String _searchQuery = '';
   bool _atBottom = false;
   bool _canScroll = false;
+  Set<String> _selectedKeys = {};
+
+  bool get _inSelectionMode => _selectedKeys.isNotEmpty;
+
+  String _keyForLog(NetworkLog log) => 'log_${log.id}';
+  String _keyForEvent(TraceEvent event) => 'ev_${event.id}';
+
+  void _toggleSelection(String key) {
+    setState(() {
+      final next = Set<String>.from(_selectedKeys);
+      if (!next.add(key)) next.remove(key);
+      _selectedKeys = next;
+    });
+  }
+
+  Future<void> _confirmDeleteSelected(AppTracePalette p) async {
+    final count = _selectedKeys.length;
+    if (count == 0) return;
+    final confirmed = await showDeleteConfirmBottomSheet(
+      context,
+      title: 'Delete $count ${count == 1 ? 'item' : 'items'}?',
+      message:
+          'This will permanently remove the selected activity ${count == 1 ? 'entry' : 'entries'}.',
+      palette: p,
+    );
+    if (confirmed == true && mounted) {
+      final logIds = _selectedKeys
+          .where((k) => k.startsWith('log_'))
+          .map((k) => k.substring(4))
+          .toSet();
+      final eventIds = _selectedKeys
+          .where((k) => k.startsWith('ev_'))
+          .map((k) => k.substring(3))
+          .toSet();
+      widget.onDeleteItems?.call(logIds, eventIds);
+      setState(() => _selectedKeys = {});
+    }
+  }
 
   _FeedFilter get _activeFilter => _pages[_activePageIndex].filter;
   String get _activeHttpMethod => _pages[_activePageIndex].method;
@@ -105,6 +145,16 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
   @override
   void didUpdateWidget(covariant AppTraceFeedTab oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_selectedKeys.isNotEmpty) {
+      final validKeys = <String>{
+        for (final log in widget.logs) _keyForLog(log),
+        for (final event in widget.events) _keyForEvent(event),
+      };
+      final pruned = _selectedKeys.intersection(validKeys);
+      if (pruned.length != _selectedKeys.length) {
+        _selectedKeys = pruned;
+      }
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _updateScrollState());
   }
 
@@ -523,22 +573,20 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
         itemCount: filtered.isEmpty ? 1 : filtered.length,
         itemBuilder: (context, index) {
           if (filtered.isEmpty) {
-            return Container(
-              padding: const EdgeInsets.all(AppTraceTokens.gutterXl),
-              decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: BorderRadius.circular(AppTraceTokens.radiusMd),
-                border: Border.all(color: p.outlineVariant),
-              ),
-              child: Center(
-                child: Text(
-                  s.noMatchingActions,
-                  style: AppTraceTokens.bodySm(p.onSurfaceVariant),
-                ),
-              ),
+            return CommonEmptyState(
+              icon: Icons.swap_vert_rounded,
+              title: s.noMatchingActions,
+              subtitle: _searchQuery.isNotEmpty
+                  ? 'Try clearing your search or switching tabs.'
+                  : 'Trigger an API call, event, crash, or ANR to see it here.',
+              palette: p,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
             );
           }
           final item = filtered[index];
+          final selectionBar = (index == 0 && _inSelectionMode)
+              ? _buildSelectionBar(p, filtered)
+              : null;
           final card = item.log != null
               ? _buildNetworkCard(
                   p,
@@ -556,7 +604,12 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
                 );
           return Padding(
             padding: EdgeInsets.only(bottom: gap),
-            child: card,
+            child: selectionBar == null
+                ? card
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [selectionBar, const SizedBox(height: 8), card],
+                  ),
           );
         },
       ),
@@ -646,6 +699,74 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
     );
   }
 
+  Widget _buildSelectionBar(AppTracePalette p, List<_UnifiedFeedItem> items) {
+    final allKeys = <String>{
+      for (final item in items)
+        if (item.log != null) _keyForLog(item.log!) else _keyForEvent(item.event!),
+    };
+    final allSelected =
+        allKeys.isNotEmpty && _selectedKeys.containsAll(allKeys);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: p.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: p.primary.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            '${_selectedKeys.length} selected',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: p.primary,
+            ),
+          ),
+          Row(
+            children: [
+              TextButton(
+                onPressed: () {
+                  setState(() => _selectedKeys = allSelected ? {} : allKeys);
+                },
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  allSelected ? 'Clear' : 'All',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: allSelected ? p.onSurfaceVariant : p.primary,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => _confirmDeleteSelected(p),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Delete',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: p.error,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildNetworkCard(
     AppTracePalette p,
     NetworkLog log,
@@ -654,6 +775,8 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
     int feedCount,
   ) {
     final tone = _networkTone(log);
+    final itemKey = _keyForLog(log);
+    final isSelected = _selectedKeys.contains(itemKey);
     final badge =
         log.statusCode?.toString() ?? (log.error != null ? 'ERR' : '...');
     final subtitleParts = <String>[
@@ -679,15 +802,23 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
       subtitle: subtitleParts.join(' · '),
       meta: meta,
       timestamp: AppTraceFormat.time(log.requestTime),
-      onTap: () => Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => AppTraceActionDetailScreen.network(
-            log: log,
-            palette: p,
-            feedCount: feedCount,
-          ),
-        ),
-      ),
+      isSelected: isSelected,
+      onLongPress: () => _toggleSelection(itemKey),
+      onTap: () {
+        if (_inSelectionMode) {
+          _toggleSelection(itemKey);
+        } else {
+          Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => AppTraceActionDetailScreen.network(
+                log: log,
+                palette: p,
+                feedCount: feedCount,
+              ),
+            ),
+          );
+        }
+      },
     );
   }
 
@@ -703,6 +834,8 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
         : event.type == TraceEventType.anr
         ? AppTraceTone.warning
         : AppTraceTone.info;
+    final itemKey = _keyForEvent(event);
+    final isSelected = _selectedKeys.contains(itemKey);
 
     return _TimelineCard(
       palette: p,
@@ -713,17 +846,25 @@ class _AppTraceFeedTabState extends State<AppTraceFeedTab> {
       secondaryLabel: event.secondaryLabel,
       title: event.title,
       subtitle: event.subtitle,
+      isSelected: isSelected,
+      onLongPress: () => _toggleSelection(itemKey),
       meta: event.meta,
       timestamp: AppTraceFormat.time(event.timestamp),
-      onTap: () => Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => AppTraceActionDetailScreen.event(
-            event: event,
-            palette: p,
-            feedCount: feedCount,
-          ),
-        ),
-      ),
+      onTap: () {
+        if (_inSelectionMode) {
+          _toggleSelection(itemKey);
+        } else {
+          Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => AppTraceActionDetailScreen.event(
+                event: event,
+                palette: p,
+                feedCount: feedCount,
+              ),
+            ),
+          );
+        }
+      },
     );
   }
 
@@ -755,7 +896,9 @@ class _TimelineCard extends StatelessWidget {
   final String subtitle;
   final String meta;
   final String timestamp;
+  final bool isSelected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   const _TimelineCard({
     required this.palette,
@@ -769,6 +912,8 @@ class _TimelineCard extends StatelessWidget {
     required this.meta,
     required this.timestamp,
     required this.onTap,
+    this.isSelected = false,
+    this.onLongPress,
   });
 
   static bool _isHttpMethod(String value) {
@@ -789,14 +934,19 @@ class _TimelineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final tintBg = p.toneBg(tone);
-    final tintBorder = p.toneFg(tone).withValues(alpha: p.isDark ? 0.35 : 0.25);
+    final tintBg = isSelected
+        ? p.primary.withValues(alpha: p.isDark ? 0.24 : 0.12)
+        : p.toneBg(tone);
+    final tintBorder = isSelected
+        ? p.primary
+        : p.toneFg(tone).withValues(alpha: p.isDark ? 0.35 : 0.25);
 
     return Material(
       color: tintBg,
       borderRadius: BorderRadius.circular(AppTraceTokens.radiusMd),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(AppTraceTokens.radiusMd),
         child: Container(
           padding: EdgeInsets.all(compact ? 9 : AppTraceTokens.gutterMd),

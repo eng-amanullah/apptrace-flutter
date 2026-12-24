@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../mvi/inspector_intent.dart';
+import '../mvi/inspector_notifier.dart';
+
 import 'package:apptrace_data/apptrace_data.dart';
 
 import 'package:apptrace_core_common/apptrace_core_common.dart';
@@ -156,6 +159,11 @@ class _InspectorHubBodyState extends ConsumerState<_InspectorHubBody> {
                     events: events,
                     padding: tabPadding,
                     onOpenSettings: () => _switchTab(3),
+                    onDeleteItems: (logIds, eventIds) {
+                      ref.read(inspectorNotifierProvider.notifier).dispatch(
+                        DeleteFeedItems(logIds: logIds, eventIds: eventIds),
+                      );
+                    },
                   ),
                   AppTraceMocksTab(
                     palette: palette,
@@ -168,6 +176,12 @@ class _InspectorHubBodyState extends ConsumerState<_InspectorHubBody> {
                     tables: dbTables,
                     padding: tabPadding,
                     strings: s,
+                    initialTabIndex: ref.read(inspectorNotifierProvider).activeDbTab,
+                    onTabChanged: (index) {
+                      ref
+                          .read(inspectorNotifierProvider.notifier)
+                          .dispatch(SelectDbTab(index));
+                    },
                   ),
                   AppTraceSettingsTab(
                     palette: palette,

@@ -15,6 +15,8 @@ class AppTraceDatabaseTab extends ConsumerStatefulWidget {
   final List<DbTable> tables;
   final EdgeInsetsGeometry? padding;
   final AppTraceStrings strings;
+  final int initialTabIndex;
+  final ValueChanged<int>? onTabChanged;
 
   const AppTraceDatabaseTab({
     super.key,
@@ -22,6 +24,8 @@ class AppTraceDatabaseTab extends ConsumerStatefulWidget {
     required this.tables,
     this.padding,
     this.strings = AppTraceStrings.english,
+    this.initialTabIndex = 0,
+    this.onTabChanged,
   });
 
   @override
@@ -31,12 +35,20 @@ class AppTraceDatabaseTab extends ConsumerStatefulWidget {
 
 class _AppTraceDatabaseTabState extends ConsumerState<AppTraceDatabaseTab> {
   final TextEditingController _searchController = TextEditingController();
-  final PageController _pageController = PageController();
+  late final PageController _pageController;
   final Map<String, GlobalKey> _chipKeys = <String, GlobalKey>{};
 
-  int _activeIndex = 0;
+  late int _activeIndex;
   String _query = '';
   final Set<String> _revealed = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    final maxIdx = widget.tables.isEmpty ? 0 : widget.tables.length - 1;
+    _activeIndex = widget.initialTabIndex.clamp(0, maxIdx);
+    _pageController = PageController(initialPage: _activeIndex);
+  }
 
   @override
   void dispose() {
@@ -88,6 +100,7 @@ class _AppTraceDatabaseTabState extends ConsumerState<AppTraceDatabaseTab> {
       return;
     }
     setState(() => _activeIndex = index);
+    widget.onTabChanged?.call(index);
     _ensureChipVisible(tables[index].name);
     _pageController.animateToPage(
       index,
@@ -180,25 +193,13 @@ class _AppTraceDatabaseTabState extends ConsumerState<AppTraceDatabaseTab> {
               borderRadius: BorderRadius.circular(AppTraceTokens.radiusMd),
               border: Border.all(color: p.outlineVariant),
             ),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.storage_outlined,
-                  size: 32,
-                  color: p.onSurfaceVariant,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'No local DB tables registered yet.',
-                  style: AppTraceTokens.titleMd(p.onSurface),
-                ),
-                const SizedBox(height: 4),
-                Text(
+            child: CommonEmptyState(
+              icon: Icons.storage_outlined,
+              title: 'No local DB tables registered yet.',
+              subtitle:
                   'Call AppTraceCore.registerDbTable(...) with snapshots from SQLite, Drift, Room, CoreData, Hive, Isar, Prefs, UserDefaults, Keychain, localStorage, sessionStorage, or IndexedDB.',
-                  style: AppTraceTokens.bodySm(p.onSurfaceVariant),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+              palette: p,
+              padding: EdgeInsets.zero,
             ),
           ),
         ],
@@ -479,15 +480,15 @@ class _AppTraceDatabaseTabState extends ConsumerState<AppTraceDatabaseTab> {
                 ),
               ),
               if (rows.isEmpty || columns.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(AppTraceTokens.gutterLg),
-                  child: Text(
-                    table.rows.isEmpty
-                        ? 'Table is empty.'
-                        : 'No matching rows for "$_query".',
-                    style: AppTraceTokens.bodySm(p.onSurfaceVariant),
-                    textAlign: TextAlign.center,
-                  ),
+                CommonEmptyState(
+                  icon: Icons.storage_outlined,
+                  title: table.rows.isEmpty
+                      ? 'Table is empty.'
+                      : 'No matching rows for "$_query".',
+                  subtitle: table.rows.isEmpty
+                      ? null
+                      : 'Try clearing your search filter.',
+                  palette: p,
                 )
               else
                 SingleChildScrollView(
