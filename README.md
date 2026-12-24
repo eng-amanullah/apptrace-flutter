@@ -1,26 +1,40 @@
-# AppTrace
+# AppTrace Flutter
 
-A pure-Dart, cross-platform Flutter inspector for HTTP traffic, crashes, ANRs, custom events, and API mocking — complete with a customizable in-app **Inspector Hub** and draggable floating bubble.
+[![pub package](https://img.shields.io/pub/v/apptrace_flutter.svg)](https://pub.dev/packages/apptrace_flutter)
+[![GitHub](https://img.shields.io/badge/GitHub-apptrace--flutter-181717?logo=github)](https://github.com/eng-amanullah/apptrace-flutter)
+[![License: MIT](https://img.shields.io/badge/License-MIT-047857.svg)](LICENSE)
 
-No native platform channels required: works identically across **Android, iOS, Web, macOS, Windows, and Linux**.
+A cross-platform Flutter inspector for HTTP traffic, crashes, ANRs, custom events, local DB snapshots, and API mocking — complete with a customizable in-app **Inspector Hub** and draggable floating bubble.
+
+Works across **Android, iOS, Web, macOS, Windows, and Linux**.
+Looking for the native Android (Jetpack Compose / OkHttp) SDK? See [apptrace-android](https://github.com/eng-amanullah/apptrace-android) (JitPack).
 
 ## Features
 
-- **Unified Activity Feed** — Real-time timeline of HTTP requests, crashes, ANRs, and custom events with summary counters, search, and filter chips.
-- **Action & Request Detail Screen** — Contextual inspection with `Overview` (connection metadata + latency waterfall), `Request`, `Response` (pretty JSON), `Timing`, Crash/ANR stack traces, and one-tap **Share cURL / Share Trace**.
-- **Built-in API Mock Engine** — Intercept matching `Dio` or `package:http` requests and return custom JSON payloads, status codes, and simulated latency.
-- **Settings & Theme Customization** — Live Light / Dark / System switching, compact feed density, floating bubble toggle & dock position, retention period, max body length, ANR threshold, and redacted header overview.
-- **Draggable Floating Bubble** — Wraps your app root with `AppTraceOverlay` and displays a live count of alerts (failed HTTP requests + crashes + ANRs).
-- **Privacy by Default** — Automatic masking of sensitive headers (`Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`) and body truncation safeguards.
-- **Modular UI** — `Feed`, `Mocks`, and `Settings` tabs live in dedicated modules under `lib/src/ui/tabs/` for easy extension.
+- **Unified Activity Feed** — Real-time timeline of HTTP requests, crashes, ANRs, and custom events with filter tabs, method chips, search, and **long-press multi-select delete** (with single `All`/`Clear` toggle, confirmation warning sheet, and back-press exit).
+- **Action & Request Detail Screen** — Contextual inspection with `Overview`, `Request`, `Response` (collapsible **Tree / Raw** JSON), `Timing` waterfall, Crash/ANR stack traces, `Mock`, and one-tap **Share cURL / Share Trace / HAR 1.2**.
+- **Built-in API Mock Engine** — Intercept matching `Dio`, `package:http`, or global `HttpOverrides` requests:
+  - Endpoint-grouped collapsible cards (collapsed by default, expanded when active).
+  - Strictly **one active mock per normalized endpoint path** (regardless of HTTP method) with a conflict-warning bottom sheet.
+  - Inline Details → Mock editor starts OFF until enabled, shows all methods when mocks exist, and validates before saving.
+- **Local DB & Key-Value Inspector** — Inspect SQLite, Drift, Room, Hive, Isar, SharedPreferences, DataStore, SecureStorage, UserDefaults, Keychain, `localStorage`, and IndexedDB snapshots with tab persistence across back navigation.
+- **Reusable Design System** — Shared `CommonEmptyState`, `CommonStatusBottomSheet` (`Success`, `Failed`, `Error`, `Warning`), `DeleteConfirmBottomSheet`, and `MockConflictBottomSheet`.
+- **Settings & Themes** — Live Light / Dark / System switching, English + বাংলা language support, compact feed density, floating bubble toggle, retention pruning, max body length, and ANR threshold.
+- **Zero Predefined Dummy Data** — Starts completely empty by default.
 
-## Getting Started
+## Install (`pub.dev`)
 
-Add `apptrace` to your `pubspec.yaml`:
+Add `apptrace_flutter` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  apptrace_flutter: ^0.1.0
+  apptrace_flutter: ^1.0.0
+```
+
+Then run:
+
+```bash
+flutter pub get
 ```
 
 ## Usage
@@ -50,6 +64,9 @@ final dio = Dio()..interceptors.add(AppTrace.dioInterceptor());
 
 // package:http
 final client = AppTrace.wrapHttpClient();
+
+// Or intercept unwrapped http/Dio calls globally (Android, iOS & desktop):
+AppTrace.enableGlobalHttpOverrides();
 ```
 
 ### 3. Add the Floating Bubble (or Open Directly)
@@ -99,29 +116,33 @@ AppTrace.addMockRule(
 
 ## Example App
 
-A runnable demo app lives in `/sample`:
+A runnable demo app lives in `/example`:
 
 ```bash
-cd sample && flutter run
+cd example && flutter run
 ```
 
-## Architecture (Multi-Platform Ready)
+## Architecture
 
-`apptrace` uses a **5-module Clean Architecture** (`Riverpod` + `SOLID` repository contracts) so every platform (`Android`, `iOS`, `Web`, `macOS`, `Windows`, `Linux`) shares the same core and UI while platform integrations plug in cleanly:
+`apptrace_flutter` mirrors `apptrace-android` using Clean Architecture + **Riverpod** MVI (`InspectorNotifier` / `InspectorState` / `InspectorIntent`) inside a single publishable package:
 
 ```text
 lib/src/
-  core/       # Config, Riverpod DI, formatters (cURL, HAR 1.2, share), l10n (en/bn), platform caps
-  domain/     # Pure entities & repository contracts (Network, Events, Mocks, Local DB, Settings, Notifications)
-  data/       # In-memory repos, Dio/http/HttpOverrides adapters, local notification service
-  shared/     # Design-system tokens, edge-to-edge blur header, badges, share & export sheets
-  feature/    # Modular UI tabs & screens (Feed, Detail, Overlay, Mocks, DB, Settings)
+  core/
+    common/     # Config, MVI contracts, formatters (HAR 1.2, share), l10n (en/bn), platform caps
+    network/    # Dio interceptor, package:http wrapper, global HttpOverrides
+    ui/         # Theme tokens, CommonEmptyState, CommonStatusBottomSheet, MockConflictSheet, JSON tree viewer
+  domain/       # Entities (NetworkLog, TraceEvent, MockRule, DbTable, Settings), repo contracts & use cases
+  data/         # In-memory repositories, Riverpod DI providers, local notification service
+  feature/
+    inspector/  # InspectorHubScreen, Riverpod InspectorNotifier, draggable floating bubble
+    feed/       # Activity feed tab with filter tabs, search & multi-select delete
+    mock/       # Endpoint-grouped collapsible mocks tab, rule editor sheet & inline detail editor
+    db/         # Local DB & key-value store inspector tab
+    detail/     # Network & event detail screen
+    devtools/   # Device Studio screen
+    settings/   # Theme, language, retention, density & bubble settings tab
 ```
-
-### Extending for Web, Native Plugins, or Persistent Backends
-- Override any repository provider (`networkLogRepositoryProvider`, `traceEventRepositoryProvider`, `mockRuleRepositoryProvider`, `localDbRepositoryProvider`, `settingsRepositoryProvider`) inside a `ProviderScope` to plug in SQLite/Drift, Hive, IndexedDB, or Web `localStorage`.
-- Use `AppTracePlatform` to check runtime capabilities (`isWeb`, `supportsGlobalHttpOverrides`, `supportsLocalNotifications`).
-- Add new inspector tabs under `lib/src/feature/<name>/` and register them in `AppTraceInspectorHub`.
 
 ## Testing
 
@@ -129,3 +150,7 @@ lib/src/
 flutter analyze
 flutter test
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
