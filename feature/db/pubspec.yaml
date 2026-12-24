@@ -1,0 +1,27 @@
+name: apptrace_feature_db
+description: "Local database and key-value store inspector tab for AppTrace."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.4
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  apptrace_core_common:
+    path: ../../core/common
+  apptrace_domain:
+    path: ../../domain
+  apptrace_data:
+    path: ../../data
+  apptrace_core_ui:
+    path: ../../core/ui
+  flutter_riverpod: ^2.6.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,26 @@
+name: apptrace_core_network
+description: "Dio interceptor, http.Client wrapper, and dart:io HttpOverrides for AppTrace."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.4
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  apptrace_core_common:
+    path: ../common
+  apptrace_domain:
+    path: ../../domain
+  apptrace_data:
+    path: ../../data
+  dio: ^5.5.0
+  http: ^1.2.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

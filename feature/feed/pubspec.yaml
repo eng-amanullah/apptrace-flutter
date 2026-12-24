@@ -1,0 +1,23 @@
+name: apptrace_feature_feed
+description: "Unified network, crash, ANR, and event feed tab for AppTrace."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.4
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  apptrace_domain:
+    path: ../../domain
+  apptrace_core_common:
+    path: ../../core/common
+  apptrace_core_ui:
+    path: ../../core/ui
+  apptrace_feature_detail:
+    path: ../detail
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

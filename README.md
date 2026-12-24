@@ -99,10 +99,10 @@ AppTrace.addMockRule(
 
 ## Example App
 
-A runnable demo app lives in `/example`:
+A runnable demo app lives in `/sample`:
 
 ```bash
-cd example && flutter run
+cd sample && flutter run
 ```
 
 ## Architecture (Multi-Platform Ready)

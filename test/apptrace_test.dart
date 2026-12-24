@@ -279,7 +279,7 @@ void main() {
       // Switch to Mocks tab
       await tester.tap(find.text('Mocks'));
       await tester.pumpAndSettle();
-      expect(find.text('API Mock Engine'), findsOneWidget);
+      expect(find.text('1 active • 1 rules'), findsOneWidget);
       expect(find.textContaining('/v1/recommendations'), findsOneWidget);
 
       // Switch to Settings tab
@@ -351,6 +351,9 @@ void main() {
         await tester.tap(find.text('Mock'));
         await tester.pumpAndSettle();
         expect(find.text('Mock This Endpoint'), findsOneWidget);
+        expect(find.text('Matched Path'), findsNothing);
+        await tester.tap(find.byType(AppTraceSwitch).first);
+        await tester.pumpAndSettle();
         expect(find.text('Matched Path'), findsOneWidget);
 
         // Open search and verify live match counter
