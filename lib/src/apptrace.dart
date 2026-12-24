@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:apptrace_core_common/apptrace_core_common.dart';
-import 'package:apptrace_core_network/apptrace_core_network.dart';
-import 'package:apptrace_data/apptrace_data.dart';
-import 'package:apptrace_domain/apptrace_domain.dart';
+import 'package:apptrace_flutter/src/core/common/apptrace_core_common.dart';
+import 'package:apptrace_flutter/src/core/network/apptrace_core_network.dart';
+import 'package:apptrace_flutter/src/data/apptrace_data.dart';
+import 'package:apptrace_flutter/src/domain/apptrace_domain.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 

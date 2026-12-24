@@ -20,19 +20,19 @@ library;
 export 'src/apptrace.dart';
 
 // Domain & Data modules
-export 'package:apptrace_domain/apptrace_domain.dart';
-export 'package:apptrace_data/apptrace_data.dart';
+export 'package:apptrace_flutter/src/domain/apptrace_domain.dart';
+export 'package:apptrace_flutter/src/data/apptrace_data.dart';
 
 // Core modules
-export 'package:apptrace_core_common/apptrace_core_common.dart';
-export 'package:apptrace_core_network/apptrace_core_network.dart';
-export 'package:apptrace_core_ui/apptrace_core_ui.dart';
+export 'package:apptrace_flutter/src/core/common/apptrace_core_common.dart';
+export 'package:apptrace_flutter/src/core/network/apptrace_core_network.dart';
+export 'package:apptrace_flutter/src/core/ui/apptrace_core_ui.dart';
 
 // Feature modules (1:1 with apptrace-android)
-export 'package:apptrace_feature_db/apptrace_feature_db.dart';
-export 'package:apptrace_feature_detail/apptrace_feature_detail.dart';
-export 'package:apptrace_feature_devtools/apptrace_feature_devtools.dart';
-export 'package:apptrace_feature_feed/apptrace_feature_feed.dart';
-export 'package:apptrace_feature_inspector/apptrace_feature_inspector.dart';
-export 'package:apptrace_feature_mock/apptrace_feature_mock.dart';
-export 'package:apptrace_feature_settings/apptrace_feature_settings.dart';
+export 'package:apptrace_flutter/src/feature/db/apptrace_feature_db.dart';
+export 'package:apptrace_flutter/src/feature/detail/apptrace_feature_detail.dart';
+export 'package:apptrace_flutter/src/feature/devtools/apptrace_feature_devtools.dart';
+export 'package:apptrace_flutter/src/feature/feed/apptrace_feature_feed.dart';
+export 'package:apptrace_flutter/src/feature/inspector/apptrace_feature_inspector.dart';
+export 'package:apptrace_flutter/src/feature/mock/apptrace_feature_mock.dart';
+export 'package:apptrace_flutter/src/feature/settings/apptrace_feature_settings.dart';

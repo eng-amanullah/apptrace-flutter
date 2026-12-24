@@ -1,7 +1,9 @@
 name: apptrace_flutter
 description: "Cross-platform Flutter network, crash, ANR, and event inspector with built-in API mocking and a customizable in-app Inspector Hub."
-version: 0.1.0
-publish_to: none
+version: 1.0.0
+homepage: https://github.com/eng-amanullah/apptrace-flutter
+repository: https://github.com/eng-amanullah/apptrace-flutter
+issue_tracker: https://github.com/eng-amanullah/apptrace-flutter/issues
 
 topics:
   - network
@@ -25,30 +27,6 @@ platforms:
 dependencies:
   flutter:
     sdk: flutter
-  apptrace_domain:
-    path: domain
-  apptrace_data:
-    path: data
-  apptrace_core_common:
-    path: core/common
-  apptrace_core_network:
-    path: core/network
-  apptrace_core_ui:
-    path: core/ui
-  apptrace_feature_db:
-    path: feature/db
-  apptrace_feature_detail:
-    path: feature/detail
-  apptrace_feature_devtools:
-    path: feature/devtools
-  apptrace_feature_feed:
-    path: feature/feed
-  apptrace_feature_inspector:
-    path: feature/inspector
-  apptrace_feature_mock:
-    path: feature/mock
-  apptrace_feature_settings:
-    path: feature/settings
   dio: ^5.5.0
   http: ^1.2.0
   flutter_riverpod: ^2.6.1
