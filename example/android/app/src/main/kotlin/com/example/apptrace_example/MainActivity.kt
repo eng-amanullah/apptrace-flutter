@@ -1,4 +1,4 @@
-package com.example.apptrace_sample
+package com.example.apptrace_example
 
 import io.flutter.embedding.android.FlutterActivity
 

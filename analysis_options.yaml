@@ -7,7 +7,7 @@ analyzer:
     strict-raw-types: true
   exclude:
     - build/**
-    - sample/**
+    - example/**
     - android/**
     - ios/**
     - web/**
